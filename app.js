@@ -5,6 +5,7 @@ let PLAYER_CODE=localStorage.getItem("lms_player_code")||"";
 const state={
   data:null,
   history:[],
+  gameHistory:[],
   selectionTeamId:null,
   deadline:null,
   activeView:"home",
@@ -1113,6 +1114,18 @@ function ensureHistoryView(){
       </div>
     </div>
 
+    <div id="gameHistorySection" style="margin-bottom:22px">
+      <div class="section-title">
+        <div>
+          <span class="muted">COMPLETED GAMES</span>
+          <h2>Past Winners</h2>
+        </div>
+      </div>
+      <div id="gameHistoryContent">
+        <div class="empty-state">Loading completed games...</div>
+      </div>
+    </div>
+
     <div id="historySummary"></div>
 
     <div id="historyContent">
@@ -1170,6 +1183,66 @@ function resultColor(v){
           : "#cbd5e1"
   );
 }
+
+function renderGameHistory(){
+  const el=document.getElementById("gameHistoryContent");
+  if(!el)return;
+
+  const games=Array.isArray(state.gameHistory)
+    ? state.gameHistory
+    : [];
+
+  if(!games.length){
+    el.innerHTML=`
+      <div class="empty-state" style="padding:18px;text-align:center">
+        No completed games have been recorded yet.
+      </div>
+    `;
+    return;
+  }
+
+  el.innerHTML=games.map(game=>{
+    const outcome=String(game.outcome||"").toLowerCase();
+    const winner=outcome==="winner";
+    const title=winner
+      ? `🏆 ${esc(game.winner_name||"Winner")}`
+      : "Everyone eliminated";
+
+    const completed=formatDate(game.completed_at);
+    const pot=money(game.prize_pot??0);
+    const entries=Number(game.total_entries??0);
+
+    return `
+      <div style="
+        background:rgba(255,255,255,.04);
+        border:1px solid rgba(255,255,255,.1);
+        border-radius:16px;
+        padding:15px 17px;
+        margin-bottom:10px
+      ">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+          <div>
+            <div class="muted">GAME ${esc(game.game_number??"—")}</div>
+            <div style="font-size:18px;font-weight:900;margin-top:5px">${title}</div>
+          </div>
+          <div style="font-weight:900;color:${winner?"#86efac":"#fcd34d"}">COMPLETE</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px">
+          <div style="background:rgba(0,0,0,.2);border-radius:10px;padding:10px">
+            <div style="font-size:11px;opacity:.7">Prize pot</div>
+            <div style="font-size:17px;font-weight:900;margin-top:3px">${pot}</div>
+          </div>
+          <div style="background:rgba(0,0,0,.2);border-radius:10px;padding:10px">
+            <div style="font-size:11px;opacity:.7">Entries</div>
+            <div style="font-size:17px;font-weight:900;margin-top:3px">${entries}</div>
+          </div>
+        </div>
+        ${completed?`<div style="margin-top:10px;font-size:12px;opacity:.6">Completed ${esc(completed)}</div>`:""}
+      </div>
+    `;
+  }).join("");
+}
+
 
 function renderHistory(){
   const v=
@@ -1356,48 +1429,66 @@ function renderHistory(){
 }
 
 async function loadHistory(){
-  const c=
-    ensureHistoryView()
-      .querySelector(
-        "#historyContent"
-      );
+  const view=ensureHistoryView();
+  const c=view.querySelector("#historyContent");
+  const gamesEl=view.querySelector("#gameHistoryContent");
 
   c.innerHTML=`
     <div class="empty-state">
       Loading your history...
     </div>
   `;
+  if(gamesEl){
+    gamesEl.innerHTML=`
+      <div class="empty-state">Loading completed games...</div>
+    `;
+  }
 
+  // Load round selections and completed-game records independently so
+  // a problem with one history RPC does not hide the other.
   try{
-    const raw=
-      await callRpc(
-        "get_lms_history",
-        {
-          p_player_code:
-            PLAYER_CODE
-        }
-      );
+    const raw=await callRpc(
+      "get_lms_history",
+      {p_player_code:PLAYER_CODE}
+    );
 
-    state.history=
-      Array.isArray(raw)
-        ? raw
-        : first(raw)||[];
+    state.history=Array.isArray(raw)
+      ? raw
+      : first(raw)||[];
 
     renderHistory();
-
   }catch(e){
     c.innerHTML=`
       <div class="empty-state">
         Could not load your history.
-
         <br><br>
-
-        ${esc(
-          e?.message||
-          "Please try again."
-        )}
+        ${esc(e?.message||"Please try again.")}
       </div>
     `;
+  }
+
+  try{
+    const rawGames=await callRpc(
+      "get_lms_game_history",
+      {p_player_code:PLAYER_CODE}
+    );
+
+    state.gameHistory=Array.isArray(rawGames)
+      ? rawGames
+      : first(rawGames)||[];
+
+    renderGameHistory();
+  }catch(e){
+    console.warn("Could not load completed game history",e);
+    if(gamesEl){
+      gamesEl.innerHTML=`
+        <div class="empty-state">
+          Completed game history is temporarily unavailable.
+          <br><br>
+          ${esc(e?.message||"Please try again.")}
+        </div>
+      `;
+    }
   }
 }
 
