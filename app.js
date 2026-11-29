@@ -345,7 +345,7 @@ function renderNotices(){
           font-weight:900;
           margin-top:4px
         ">
-          Rollover Game ${n}
+          Game ${n+1}
         </div>
 
         <div style="
