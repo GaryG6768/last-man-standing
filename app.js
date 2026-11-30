@@ -366,7 +366,7 @@ function renderNotices(){
           </div>
           <div style="background:rgba(0,0,0,.22);border-radius:12px;padding:12px">
             <div style="font-size:12px;opacity:.7">Players</div>
-            <div style="font-size:22px;font-weight:900;margin-top:3px">${Math.max(0,Number(c.total_entries??0)-1)}</div>
+            <div style="font-size:22px;font-weight:900;margin-top:3px">${Math.max(0,Number(c.total_entries??0))}</div>
           </div>
         </div>
         <div style="margin-top:10px;font-weight:800">
