@@ -1894,11 +1894,16 @@ else {
         const outcome = outcomeRow?.game_outcome || (archived ? "Completed" : "Current game");
         let gameHtml = "";
 
-        gameHtml += `<section style="margin-bottom:22px;border:1px solid rgba(255,255,255,.10);border-radius:20px;overflow:hidden;background:rgba(255,255,255,.025)">`;
-        gameHtml += `<div style="padding:16px 18px;background:rgba(255,255,255,.055);border-bottom:1px solid rgba(255,255,255,.08)">`;
-        gameHtml += `<div style="font-size:20px;font-weight:900">Game ${gameNumber}</div>`;
-        gameHtml += `<div style="margin-top:4px;font-size:12px;font-weight:800;opacity:.7">${eliminationEsc(outcome)}</div>`;
-        gameHtml += `</div>`;
+                if (archived) {
+          gameHtml += `<details style="margin-bottom:14px;border:1px solid rgba(255,255,255,.10);border-radius:20px;overflow:hidden;background:rgba(255,255,255,.025)">`;
+          gameHtml += `<summary style="list-style:none;cursor:pointer;padding:16px 18px;background:rgba(255,255,255,.055);display:flex;justify-content:space-between;align-items:center;gap:12px"><span><span style="display:block;font-size:20px;font-weight:900">Game ${gameNumber}</span><span style="display:block;margin-top:4px;font-size:12px;font-weight:800;opacity:.7">${eliminationEsc(outcome)}</span></span><span style="font-size:12px;opacity:.65">View rounds ▾</span></summary>`;
+        } else {
+          gameHtml += `<section style="margin-bottom:22px;border:1px solid rgba(255,255,255,.10);border-radius:20px;overflow:hidden;background:rgba(255,255,255,.025)">`;
+          gameHtml += `<div style="padding:16px 18px;background:rgba(255,255,255,.055);border-bottom:1px solid rgba(255,255,255,.08)">`;
+          gameHtml += `<div style="font-size:20px;font-weight:900">Game ${gameNumber}</div>`;
+          gameHtml += `<div style="margin-top:4px;font-size:12px;font-weight:800;opacity:.7">${eliminationEsc(outcome)}</div>`;
+          gameHtml += `</div>`;
+        }
 
         roundNumbers.forEach(roundNumber => {
           const players = rounds[roundNumber];
@@ -1933,7 +1938,7 @@ else {
           gameHtml += `</div></section>`;
         });
 
-        gameHtml += `</section>`;
+        gameHtml += archived ? `</details>` : `</section>`;
         return gameHtml;
       }
 
